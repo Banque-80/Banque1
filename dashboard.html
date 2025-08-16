@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Espace Client - Ma Banque</title>
+    <!-- Chargement de Tailwind CSS pour un style moderne et responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Importation d'une police professionnelle et moderne */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f9;
+            color: #333;
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Styles de la barre latérale pour la gestion sur mobile et desktop */
+        .sidebar {
+            width: 280px;
+            background-color: #fff;
+            padding: 1.5rem 1rem;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            position: fixed; /* Rendu fixe pour le mobile */
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            transform: translateX(-100%); /* Masqué par défaut sur mobile */
+            transition: transform 0.3s ease-in-out;
+            z-index: 50;
+        }
+        .sidebar.open {
+            transform: translateX(0); /* Affiche la barre latérale sur mobile */
+        }
+        @media (min-width: 768px) {
+            .sidebar {
+                position: sticky; /* Revenir à une position collante sur desktop */
+                transform: translateX(0); /* Toujours visible sur desktop */
+            }
+            .main-content {
+                margin-left: 280px; /* Décalage du contenu principal pour laisser la place à la barre latérale */
+            }
+        }
+
+        /* Styles des éléments de la barre latérale */
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.75rem;
+            color: #555;
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+            cursor: pointer;
+        }
+        .sidebar-item:hover {
+            background-color: #f0f0f0;
+            color: #1a5c37;
+        }
+        .sidebar-item.active {
+            background-color: #1a5c37;
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(26, 92, 55, 0.2);
+        }
+        .sidebar-item .icon {
+            margin-right: 1rem;
+        }
+
+        /* Contenu principal */
+        .main-content {
+            flex-grow: 1;
+            padding: 1rem; /* Padding réduit sur mobile */
+            transition: margin-left 0.3s ease-in-out;
+        }
+        @media (min-width: 768px) {
+            .main-content {
+                padding: 2rem; /* Padding augmenté sur desktop */
+            }
+        }
+
+        /* En-tête */
+        .header {
+            background-color: white;
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+        }
+        .header-greeting {
+            font-weight: 600;
+            color: #1a5c37;
+        }
+
+        /* Menu hamburger pour mobile */
+        .hamburger-menu {
+            display: block;
+            cursor: pointer;
+            z-index: 60;
+            padding: 1rem;
+        }
+        @media (min-width: 768px) {
+            .hamburger-menu {
+                display: none; /* Cache le menu hamburger sur desktop */
+            }
+        }
+
+        /* Overlay pour le menu mobile */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 40;
+        }
+        .overlay.active {
+            display: block;
+        }
+
+        /* Modale de message */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .close-modal {
+            color: #aaa;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+        }
+        .close-modal:hover,
+        .close-modal:focus {
+            color: black;
+        }
+
+        /* Sections dynamiques */
+        .dashboard-section {
+            display: none;
+        }
+        .dashboard-section.active {
+            display: block;
+        }
+
+        /* Cartes d'information */
+        .info-card {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .info-card.balance {
+            background-color: #1a5c37;
+            color: white;
+        }
+        .info-card.balance .text-xl,
+        .info-card.balance .text-4xl,
+        .info-card.balance .text-sm {
+            color: white;
+        }
+        .info-card.savings,
+        .info-card.credit {
+            background-color: #fff;
+        }
+
+        /* Transactions */
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+        .transaction-item .amount.positive {
+            color: #1a5c37;
+            font-weight: 600;
+        }
+        .transaction-item .amount.negative {
+            color: #c00;
+            font-weight: 600;
+        }
+
+        /* Graphique */
+        .chart-container {
+            position: relative;
+            height: 250px;
+        }
+    </style>
+</head>
+<body onload="initDashboard()">
+
+    <!-- Menu Hamburger pour mobile -->
+    <div class="hamburger-menu p-4 fixed top-0 left-0 z-50 md:hidden" onclick="toggleSidebar()">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+    </div>
+
+    <!-- Overlay pour le menu mobile -->
+    <div class="overlay" onclick="toggleSidebar()"></div>
+
+    <!-- Barre latérale -->
+    <aside id="sidebar" class="sidebar">
+        <div class="flex items-center justify-center my-6">
+            <img src="CA_credit_agricole_01_color_RVB.png" alt="Logo du Crédit Agricole" class="w-32">
+        </div>
+        <nav>
+            <a id="nav-dashboard" class="sidebar-item active" onclick="showSection('dashboard')">
+                <svg class="icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001 1h2a1 1 0 001-1m-6 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1m6-6h.01M17 6h.01M17 10h.01"></path>
+                </svg>
+                <span>Tableau de bord</span>
+            </a>
+            <a id="nav-transactions" class="sidebar-item" onclick="showSection('transactions')">
+                <svg class="icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 10v2m-6-1h12M4 14h16"></path>
+                </svg>
+                <span>Mes transactions</span>
+            </a>
+            <a id="nav-virements" class="sidebar-item" onclick="showSection('virements')">
+                <svg class="icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                </svg>
+                <span>Virements</span>
+            </a>
+            <a id="nav-documents" class="sidebar-item" onclick="showSection('documents')">
+                <svg class="icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m-6 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm0-8h6a2 2 0 002-2V7a2 2 0 00-2-2H9a2 2 0 00-2 2v2a2 2 0 002 2z"></path>
+                </svg>
+                <span>Documents</span>
+            </a>
+            <a id="nav-partners" class="sidebar-item" onclick="showSection('partners')">
+                <svg class="icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h-2m2 0h2v2m-2-2l-4-4m-6 6a2 2 0 11-4 0 2 2 0 014 0zm0 0a2 2 0 10-4 0 2 2 0 004 0zm0 0l-4 4m6-6a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                </svg>
+                <span>Partenaires</span>
+            </a>
+        </nav>
+        <div class="mt-8 pt-8 border-t border-gray-200">
+            <button id="btn-logout" class="sidebar-item w-full text-left" onclick="showModal('Vous avez été déconnecté. Merci de votre visite !', 'logout')">
+                <svg class="icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1m0-10V4m-6 4v10a2 2 0 002 2h4a2 2 0 002-2V8a2 2 0 00-2-2H9a2 2 0 00-2 2z"></path>
+                </svg>
+                <span>Déconnexion</span>
+            </button>
+            <button id="btn-sos" class="sidebar-item w-full text-left" onclick="showModal('Contactez votre agence au 01 98 76 54 32 en cas d\'urgence.')">
+                <svg class="icon w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+                <span>SOS / Urgence</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Contenu principal -->
+    <main class="main-content">
+        <!-- En-tête de la page principale -->
+        <header class="header">
+            <h1 class="text-2xl font-bold text-[#1a5c37]">Mon Tableau de Bord</h1>
+            <div class="flex items-center space-x-4">
+                <span class="header-greeting">Bonjour, Dermac</span>
+            </div>
+        </header>
+
+        <!-- Sections dynamiques -->
+        <section id="dashboard" class="dashboard-section active">
+            <h2 class="text-xl font-semibold mb-6 text-gray-800">Vue d'ensemble</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Carte Solde -->
+                <div class="info-card balance">
+                    <h3 class="text-xl font-medium mb-2">Solde du compte courant</h3>
+                    <p class="text-4xl font-bold">1 070 000,00 €</p>
+                    <p class="text-sm mt-2">Dernière mise à jour : 15/08/2025</p>
+                </div>
+                <!-- Carte Épargne -->
+                <div class="info-card savings">
+                    <h3 class="text-xl font-medium text-gray-600 mb-2">Épargne Livret A</h3>
+                    <p class="text-4xl font-bold text-[#1a5c37]">8 750,20 €</p>
+                </div>
+                <!-- Carte Crédit -->
+                <div class="info-card credit">
+                    <h3 class="text-xl font-medium text-gray-600 mb-2">Crédit immobilier</h3>
+                    <p class="text-4xl font-bold text-[#1a5c37]">- 150 000 €</p>
+                </div>
+            </div>
+
+            <!-- Nouvelle section: Activité récente -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Graphique d'activité (placeholder) -->
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Votre activité du mois</h3>
+                    <div class="chart-container">
+                        <!-- Un graphique serait inséré ici. Pour l'instant, c'est un placeholder visuel. -->
+                        <div class="bg-gray-200 w-full h-full flex items-center justify-center text-gray-500 rounded">
+                            [Graphique d'activité]
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Objectifs d'épargne -->
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Mes objectifs d'épargne</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-center">
+                            <div class="w-16 h-16 rounded-full bg-[#1a5c37] text-white flex items-center justify-center mr-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 10v2m-6-1h12M4 14h16"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-700">Voyage au Japon</h4>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5 mt-1">
+                                    <div class="bg-[#1a5c37] h-2.5 rounded-full" style="width: 75%"></div>
+                                </div>
+                                <span class="text-sm text-gray-500 mt-1 block">7 500 € / 10 000 €</span>
+                            </div>
+                        </li>
+                        <li class="flex items-center">
+                            <div class="w-16 h-16 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center mr-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.462 9.475 5 8 5c-4.418 0-8 2.91-8 6.5s3.582 6.5 8 6.5c1.475 0 2.832-.462 4-.987m0 0C13.168 18.538 14.525 19 16 19c4.418 0 8-2.91 8-6.5S20.418 6 16 6c-1.475 0-2.832.462-4 .987zM20 18v2h-2m-2-2h-2m-4 2v-2m4-2v2h2m-2-2h2m-4-2v-2h-2m-2 2h-2m-4 2v-2h-2"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-700">Achat d'une voiture</h4>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5 mt-1">
+                                    <div class="bg-gray-400 h-2.5 rounded-full" style="width: 25%"></div>
+                                </div>
+                                <span class="text-sm text-gray-500 mt-1 block">5 000 € / 20 000 €</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">Dernières transactions</h2>
+                <ul class="space-y-2">
+                    <li class="transaction-item">
+                        <span class="text-gray-700">Virement reçu - M. Dupont</span>
+                        <span class="amount positive">+ 1 000 000,00 €</span>
+                    </li>
+                    <li class="transaction-item">
+                        <span class="text-gray-700">Courses - Supermarché</span>
+                        <span class="amount negative">- 52,30 €</span>
+                    </li>
+                    <li class="transaction-item">
+                        <span class="text-gray-700">Salaire - Entreprise X</span>
+                        <span class="amount positive">+ 2 500,00 €</span>
+                    </li>
+                    <li class="transaction-item">
+                        <span class="text-gray-700">Abonnement - Netflix</span>
+                        <span class="amount negative">- 15,99 €</span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="transactions" class="dashboard-section bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Mes transactions</h2>
+            <div class="bg-gray-100 p-4 rounded-lg text-center">
+                <p class="text-gray-600">Liste des transactions détaillée à venir.</p>
+            </div>
+        </section>
+
+        <section id="virements" class="dashboard-section bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Mes virements</h2>
+            <div class="bg-gray-100 p-4 rounded-lg text-center">
+                <p class="text-gray-600">Fonctionnalité de virement à venir.</p>
+                <button class="mt-4 bg-[#1a5c37] text-white py-2 px-6 rounded-full font-semibold hover:bg-[#103c23] transition-colors">
+                    Faire un virement
+                </button>
+            </div>
+        </section>
+
+        <section id="documents" class="dashboard-section bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Mes documents</h2>
+            <div class="bg-gray-100 p-4 rounded-lg text-center">
+                <p class="text-gray-600">Accès à vos documents (relevés, attestations) à venir.</p>
+            </div>
+        </section>
+
+        <section id="partners" class="dashboard-section bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Nos partenaires</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="partners-container">
+                <!-- Les partenaires seront affichés ici par JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modale de message -->
+    <div id="message-modal" class="modal">
+        <div class="modal-content relative">
+            <span class="close-modal" id="close-modal">&times;</span>
+            <p id="modal-message" class="text-gray-800 text-lg"></p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Fonction pour initialiser le tableau de bord au chargement de la page.
+         */
+        function initDashboard() {
+            // Affiche la page par défaut (tableau de bord)
+            showSection('dashboard');
+            // Charge la section partenaires si nécessaire
+            renderPartners();
+
+            // Gère la déconnexion
+            document.getElementById('btn-logout').addEventListener('click', () => {
+                // Redirige vers la page de connexion
+                window.location.href = 'index.html';
+            });
+
+            // Gère le bouton SOS
+            document.getElementById('btn-sos').addEventListener('click', () => {
+                showModal("Contactez votre agence au 01 98 76 54 32 en cas d'urgence.");
+            });
+
+            // Fermeture de la modale en cliquant sur le X
+            document.getElementById('close-modal').addEventListener('click', () => {
+                document.getElementById('message-modal').style.display = 'none';
+            });
+
+            // Fermeture de la modale en cliquant en dehors
+            window.addEventListener('click', (event) => {
+                if (event.target === document.getElementById('message-modal')) {
+                    document.getElementById('message-modal').style.display = 'none';
+                }
+            });
+        }
+
+        /**
+         * Fonction pour basculer entre les sections du tableau de bord.
+         * @param {string} sectionId L'ID de la section à afficher.
+         */
+        function showSection(sectionId) {
+            // Cache toutes les sections
+            const sections = document.querySelectorAll('.dashboard-section');
+            sections.forEach(section => {
+                section.classList.remove('active');
+            });
+            // Affiche la section demandée
+            const activeSection = document.getElementById(sectionId);
+            if (activeSection) {
+                activeSection.classList.add('active');
+            }
+            // Met à jour la classe 'active' du menu de navigation
+            setActiveNav(`nav-${sectionId}`);
+            // Ferme le menu mobile si besoin
+            toggleSidebar(false);
+        }
+
+        /**
+         * Met en surbrillance l'élément de navigation actif.
+         * @param {string} id L'ID de l'élément de navigation.
+         */
+        function setActiveNav(id) {
+            const items = document.querySelectorAll('.sidebar-item');
+            items.forEach(item => {
+                item.classList.remove('active');
+            });
+            const activeItem = document.getElementById(id);
+            if (activeItem) {
+                activeItem.classList.add('active');
+            }
+        }
+
+        /**
+         * Affiche la modale de message avec un texte donné.
+         * @param {string} message Le message à afficher dans la modale.
+         */
+        function showModal(message) {
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('message-modal').style.display = 'flex';
+        }
+
+        /**
+         * Gère l'ouverture et la fermeture du menu latéral sur mobile.
+         * @param {boolean} [force=true] Force l'ouverture ou la fermeture.
+         */
+        function toggleSidebar(force) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.querySelector('.overlay');
+            const isOpen = sidebar.classList.contains('open');
+            const shouldToggle = (force === undefined) ? !isOpen : force;
+
+            if (shouldToggle) {
+                sidebar.classList.add('open');
+                overlay.classList.add('active');
+            } else {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('active');
+            }
+        }
+
+        /**
+         * Génère les cartes des partenaires.
+         */
+        function renderPartners() {
+            const partners = [
+                { name: 'Caceis', logo: 'caceisblockchainpostmarketsme-768x432.png' },
+                { name: 'Crelan', logo: 'crelan_logo.png' }
+            ];
+            const container = document.getElementById('partners-container');
+            container.innerHTML = partners.map(partner => `
+                <div class="bg-white p-6 rounded-xl shadow-md flex flex-col items-center">
+                    <img src="${partner.logo}" alt="Logo de ${partner.name}" class="h-16 w-auto object-contain mb-4">
+                    <h3 class="font-medium text-gray-700 text-center">${partner.name}</h3>
+                </div>
+            `).join('');
+        }
+    </script>
+
+</body>
+</html>
